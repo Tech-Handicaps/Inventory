@@ -252,6 +252,15 @@ export async function PUT(
         return NextResponse.json({ error: moveError }, { status: 400 });
       }
 
+      if (before.status.code === "deployed" && nextStatus.code === "assessment") {
+        return NextResponse.json(
+          {
+            error:
+              "Use Start Assessment on the hardware card (or board drop onto Assessment/Maintenance) — that opens the intake and emails finance. Editing status alone skips both.",
+          },
+          { status: 400 }
+        );
+      }
       if (before.status.code === "deployed" && nextStatus.code === "repair") {
         return NextResponse.json(
           {

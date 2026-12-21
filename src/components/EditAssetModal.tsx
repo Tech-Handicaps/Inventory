@@ -49,6 +49,8 @@ export function EditAssetModal({
   const [systemRam, setSystemRam] = useState("");
   const [systemGpu, setSystemGpu] = useState("");
   const [statusId, setStatusId] = useState("");
+  /** Lifecycle code when the form loaded — used to block workflow-gated status picks. */
+  const [loadedStatusCode, setLoadedStatusCode] = useState("");
   const [reason, setReason] = useState("");
   const [deviceTemplateId, setDeviceTemplateId] = useState("");
   const [clubId, setClubId] = useState("");
@@ -105,8 +107,9 @@ export function EditAssetModal({
       setProcessorName(String(aJson.processorName ?? ""));
       setSystemRam(String(aJson.systemRam ?? ""));
       setSystemGpu(String(aJson.systemGpu ?? ""));
-      const st = aJson.status as { id?: string } | undefined;
+      const st = aJson.status as { id?: string; code?: string } | undefined;
       setStatusId(st?.id ?? "");
+      setLoadedStatusCode(typeof st?.code === "string" ? st.code : "");
       setReason(String(aJson.reason ?? ""));
       const tplId = aJson.deviceTemplateId;
       setDeviceTemplateId(
@@ -405,12 +408,31 @@ export function EditAssetModal({
                   required
                   className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm"
                 >
-                  {statuses.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
+                  {statuses
+                    .filter((s) => {
+                      // Deployed → Assessment must use Start Assessment (intake + finance email).
+                      if (
+                        loadedStatusCode === "deployed" &&
+                        s.code === "assessment" &&
+                        s.id !== statusId
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
                 </select>
+                {loadedStatusCode === "deployed" ? (
+                  <p className="mt-1 text-xs text-muted">
+                    To move into Assessment/Maintenance, use{" "}
+                    <strong>Start Assessment</strong> on the board — Edit status
+                    skips the intake and finance email.
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="text-xs font-medium text-ink">
