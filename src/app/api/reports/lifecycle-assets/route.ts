@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiAuth } from "@/lib/auth/api-auth";
 import { assetSearchText } from "@/lib/inventory/asset-search";
+import { clubAssetsWhere } from "@/lib/inventory/club-assets-where";
 import { nextResponseIfPrismaSchemaDrift } from "@/lib/prisma-error-response";
 import { prisma } from "@/lib/prisma";
 import { REPORT_ASSET_LIST_LIMIT } from "@/lib/reports/limits";
@@ -53,9 +54,10 @@ export async function GET(request: NextRequest) {
     let rows: LifecycleAssetRow[];
 
     if (clubId) {
-      /** All units ever linked to this club — includes written-off history. */
+      /** Units at this club now, plus units written off from it. */
+      const club = await prisma.club.findUnique({ where: { id: clubId }, select: { name: true } });
       rows = await prisma.asset.findMany({
-        where: { clubId },
+        where: clubAssetsWhere(clubId, club?.name ?? null),
         include: assetInclude,
         orderBy: [{ assetName: "asc" }],
         take: limit,

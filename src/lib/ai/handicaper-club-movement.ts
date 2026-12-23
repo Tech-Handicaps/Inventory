@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveAssetSkuModelLabel } from "@/lib/inventory/device-template-label";
 import { formatDate } from "@/lib/dates/format";
+import { clubAssetsWhere } from "@/lib/inventory/club-assets-where";
 
 const TIMELINE_LIMIT = 80;
 
@@ -512,7 +513,7 @@ export async function buildClubMovementSnapshot(
   const { allIds, nameById } = await collectRelatedAssetIds(clubId, clubName);
 
   const assets = await prisma.asset.findMany({
-    where: { clubId },
+    where: clubAssetsWhere(clubId, clubName),
     include: { status: true, deviceTemplate: true },
     orderBy: { assetName: "asc" },
   });
